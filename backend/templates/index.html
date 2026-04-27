@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retail Promo AI</title>
+    <link rel="stylesheet" href="/static/style.css?v=100">
+    <style>
+        .product-image-area {
+            width: 80px;
+            height: 80px;
+            min-width: 80px;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .product-image-area img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 12px;
+        }
+        .product-image-area .img-placeholder {
+            font-size: 2rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<div class="bg-animation">
+    <span class="blob blob1"></span>
+    <span class="blob blob2"></span>
+    <span class="blob blob3"></span>
+</div>
+
+<div class="page-container">
+
+    <div class="hero-section">
+        <h1><red>🛒 Retail Promo AI</red></h1>
+        <p>Personalized deals, smarter shopping.</p>
+    </div>
+
+    <div class="layout">
+
+        <!-- LEFT SIDE: FORM + OFFERS -->
+        <div class="left-area">
+
+            <div class="main-card">
+                <div class="form-section">
+                    <h2>Find Your Deals</h2>
+
+                    <div class="input-group">
+                        <label>Name</label>
+                        <input type="text" id="name" placeholder="Fatima">
+                    </div>
+
+                    <div class="input-group">
+                        <label>Phone Number</label>
+                        <input type="text" id="phone" placeholder="96890000001">
+                    </div>
+
+                    <button class="find-btn" onclick="findDeals()">✨ Find My Deals</button>
+                </div>
+
+                <div class="results-section" id="result">
+                    <div class="empty-state">
+                        <div class="gift-icon">🎁</div>
+                        <p>Your offers will appear here</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- RIGHT SIDE: CHATBOT -->
+        <div class="chat-panel">
+            <div class="chat-header">
+                <div class="bot-circle">🤖</div>
+                <div>
+                    <h3>Promo Assistant</h3>
+                    <p>Ask about any offer</p>
+                </div>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <div class="bot-message">
+                    Hi! Ask me about any current offer, discount, category, or product in any language.
+                </div>
+            </div>
+
+            <div class="chat-input-area">
+                <button class="voice-btn" onclick="startVoiceInput()">🎙️</button>
+                <input
+                    type="text"
+                    id="chatMessage"
+                    placeholder="Ask about chicken, rice, vegetables..."
+                    onkeydown="handleChatKey(event)"
+                >
+                <button class="send-btn" onclick="sendChat()">➤</button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+// Category emoji fallbacks for when image doesn't load
+const categoryEmoji = {
+    "Meat": "🥩",
+    "Frozen Food": "🧊",
+    "Rice & Grains": "🍚",
+    "Dairy": "🥛",
+    "Electronics": "⚡",
+    "Stationery": "📓",
+    "Groceries": "🛒",
+    "Fruits": "🍎",
+    "Vegetables": "🥦",
+    "Personal Care": "🧴"
+};
+
+function getImageHtml(imageUrl, productName, category) {
+    const emoji = categoryEmoji[category] || "🛍️";
+    return `
+        <img 
+            src="${imageUrl}" 
+            alt="${productName}"
+            onload="this.style.display='block'; this.parentElement.querySelector('.img-placeholder') && (this.parentElement.querySelector('.img-placeholder').style.display='none');"
+            onerror="this.style.display='none'; this.parentElement.querySelector('.img-placeholder').style.display='flex';"
+            style="display:block;"
+        >
+        <div class="img-placeholder" style="display:none; width:100%; height:100%; align-items:center; justify-content:center; font-size:2rem; background:#f8f8f8; border-radius:12px;">
+            ${emoji}
+        </div>
+    `;
+}
+
+async function findDeals() {
+    const name = document.getElementById("name").value.trim();
+    const phone = document.getElementById("phone").value.trim();
+    const resultDiv = document.getElementById("result");
+
+    if (!phone) {
+        resultDiv.innerHTML = `<div class="error-box">Please enter your phone number.</div>`;
+        return;
+    }
+
+    resultDiv.innerHTML = `
+        <div class="loading-box">
+            <div class="loader"></div>
+            <p>Finding your personalized offers...</p>
+        </div>
+    `;
+
+    try {
+        const response = await fetch(`/personalized-promotions/${phone}`);
+        const data = await response.json();
+
+        if (!data.found) {
+            resultDiv.innerHTML = `<div class="error-box">${data.message}</div>`;
+            return;
+        }
+
+        const user = data.user || {};
+        const deals = data.recommended_deals || [];
+
+        let html = `
+            <div class="results-header">
+                <h2>Hello ${user.name || name || "Customer"} 👋</h2>
+            </div>
+        `;
+
+        if (deals.length === 0) {
+            html += `<div class="empty-state"><p>No offers available right now.</p></div>`;
+        } else {
+            deals.forEach(deal => {
+                const productId = deal.product_id || "";
+                const productName = deal.product_name || productId || "Product";
+                const originalPrice = deal.original_price ?? "-";
+                const newPrice = deal.recommended_discount_price ?? "-";
+                const discountPercent = deal.recommended_discount_percent ?? 0;
+                const category = deal.category || "";
+                const imageUrl = deal.image_url || `/static/images/${productId}.png`;
+
+                html += `
+                    <div class="product-card">
+                        <div class="product-image-area">
+                            ${getImageHtml(imageUrl, productName, category)}
+                        </div>
+
+                        <div class="product-info">
+                            <div class="top-row">
+                                <div>
+                                    <h3>${productName}</h3>
+                                    <p class="category">${category}</p>
+                                </div>
+                                <div class="discount-badge">${discountPercent}% OFF</div>
+                            </div>
+
+                            <div class="price-row">
+                                <span class="old-price">${originalPrice} OMR</span>
+                                <span class="new-price">${newPrice} OMR</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        resultDiv.innerHTML = html;
+
+    } catch (error) {
+        resultDiv.innerHTML = `<div class="error-box">Something went wrong. Please try again.</div>`;
+    }
+}
+
+
+function addMessageToChat(message, sender) {
+    const chatMessages = document.getElementById("chatMessages");
+
+    const div = document.createElement("div");
+    div.className = sender === "user" ? "user-message" : "bot-message";
+    div.innerHTML = message.replace(/\n/g, "<br>");
+
+    chatMessages.appendChild(div);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+
+async function sendChat() {
+    const phone = document.getElementById("phone").value.trim();
+    const messageInput = document.getElementById("chatMessage");
+    const message = messageInput.value.trim();
+
+    if (!message) return;
+
+    addMessageToChat(message, "user");
+    messageInput.value = "";
+
+    const thinkingId = "thinking-" + Date.now();
+    addMessageToChat(`<span id="${thinkingId}">Assistant is typing...</span>`, "bot");
+
+    try {
+        const response = await fetch("/chat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                phone: phone || null,
+                message: message
+            })
+        });
+
+        const data = await response.json();
+
+        const thinkingElement = document.getElementById(thinkingId);
+        if (thinkingElement) {
+            thinkingElement.parentElement.remove();
+        }
+
+        addMessageToChat(data.reply || "Sorry, I could not find an answer.", "bot");
+
+    } catch (error) {
+        const thinkingElement = document.getElementById(thinkingId);
+        if (thinkingElement) {
+            thinkingElement.parentElement.remove();
+        }
+
+        addMessageToChat("Sorry, I could not contact the assistant right now.", "bot");
+    }
+}
+
+
+function handleChatKey(event) {
+    if (event.key === "Enter") {
+        sendChat();
+    }
+}
+
+
+function startVoiceInput() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+        addMessageToChat("Voice input is not supported in this browser. Please use Google Chrome or Microsoft Edge.", "bot");
+        return;
+    }
+
+    const recognition = new SpeechRecognition();
+
+    recognition.lang = "en-US";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.start();
+
+    addMessageToChat("Listening...", "bot");
+
+    recognition.onresult = function(event) {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById("chatMessage").value = transcript;
+        sendChat();
+    };
+
+    recognition.onerror = function() {
+        addMessageToChat("Sorry, I could not hear that clearly.", "bot");
+    };
+}
+</script>
+
+</body>
+</html>

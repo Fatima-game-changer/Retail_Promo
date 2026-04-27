@@ -1,0 +1,11 @@
+product_id,product_name,category,original_price,discount_price,profit_margin
+P101,Chicken Breast,Meat,2.8,2.3,0.22
+P201,Frozen Paratha,Frozen Food,1.2,0.95,0.18
+P301,Basmati Rice 5kg,Rice & Grains,4.5,3.9,0.2
+P401,Greek Yogurt,Dairy,1.5,1.2,0.25
+P501,Air Fryer,Electronics,24.9,19.9,0.15
+P601,Notebook Set,Stationery,1.8,1.35,0.3
+P701,Olive Oil,Groceries,3.7,3.1,0.22
+P801,Fresh Apples,Fruits,1.4,1.1,0.18
+P1010,Frozen Nuggets,Vegetables,2.2,1.75,0.2
+P901,Shampoo,Personal Care,2.6,2.05,0.28
