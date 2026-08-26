@@ -3,5 +3,17 @@ name = "retail-promo-ai"
 version = "1.0.0"
 requires-python = ">=3.12"
 
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "pandas",
+    "scikit-learn",
+    "python-dotenv",
+    "requests",
+    "joblib",
+    "jinja2",
+    "groq"
+]
+
 [tool.vercel]
 entrypoint = "backend.app:app"
