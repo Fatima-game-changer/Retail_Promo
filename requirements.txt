@@ -3,9 +3,7 @@ uvicorn
 pandas
 scikit-learn
 python-dotenv
-streamlit
 requests
 joblib
 jinja2
 groq
-python-dotenv
